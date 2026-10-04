@@ -106,4 +106,4 @@ await fs.writeFile(
   'utf8'
 );
 
-console.log(`Items written to ${output_path}`)
+console.log(`Items written to ${output_path}`);
