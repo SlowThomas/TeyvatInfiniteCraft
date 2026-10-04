@@ -1,20 +1,109 @@
-console.log("Start Parsing")
-
-import { readFile } from 'node:fs/promises';
+import fs from 'node:fs/promises';
 
 let data;
-try{
+try {
   const response = await fetch(
     'https://dataset.genshin-dictionary.com/words.json'
   );
 
   data = await response.json();
-} catch(error){
+} catch (error) {
 
-  const json = await readFile('../assets/words.json', 'utf8');
+  const json = await fs.readFile('./assets/words.json', 'utf8');
   data = JSON.parse(json);
 }
 
-console.log(data);
+// let tags = new Set();
 
-// const zhongli = data.find(x => x.id === 'zhongli');
+// for (const item of data) {
+//   if (!('tags' in item))
+//     continue
+//   for (const tag of item['tags']) {
+//     tags.add(tag);
+//   }
+// }
+
+// for (let tag of tags) {
+//   console.log(tag);
+// }
+
+const filter_tags = [
+  // "artifact", // consider
+  // "fontaine",
+  // "character-sub",
+  // "liyue",
+  // "fatui",
+  // "snezhnaya",
+  // "title",
+  // "character-main", // consider
+  // "natlan",
+  // "event",
+  // "nodkrai",
+  // "domain",
+  "drop",
+  "facility",
+  "item",
+  // "location",
+  // "organization",
+  // "quest-meeting-point",
+  "specialty",
+  "talent-material",
+  "weapon-material",
+  "weapon",
+  // "sword",
+  // "claymore",
+  // "polearm",
+  // "bow",
+  // "catalyst",
+  "enemy",
+  // "enemy-legend",
+  "food",
+  "living-being",
+  // "quest-archon",
+  // "quest-world",
+  // "sumeru",
+  // "inazuma",
+  "element",
+  // "mondstadt",
+  // "quest-story",
+  "drop-boss",
+  "enemy-boss",
+  // "sereniteapot",
+  "object",
+  // "quest-selenic",
+  // "dragonspine",
+  // "khaenriah",
+  // "dialogue",
+  // "quest-daily",
+  // "how-to-call", // consider
+  // "artifact-piece",
+  "gemstone",
+  // "quest-random",
+  // "quest-tribal"
+];
+
+let filter_items = [];
+
+for(const item of data){
+  if(!('tags' in item))
+    continue;
+  search_loop: for(const tag of item['tags']){
+    for(const test_tag of filter_tags){
+      if(tag === test_tag){
+        filter_items.push(item);
+        break search_loop;
+      } 
+    }
+  }
+}
+
+console.log(`Selected ${filter_items.length} items.`);
+
+const output_path = './assets/filtered_words.json'
+await fs.writeFile(
+  output_path,
+  JSON.stringify(filter_items, null, 2),
+  'utf8'
+);
+
+console.log(`Items written to ${output_path}`)
