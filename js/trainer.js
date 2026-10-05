@@ -21,57 +21,64 @@ const label_depth = {
 const seeds = ['pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical'];
 const base_rules = JSON.parse(await fs.readFile('assets/base_rules.json', 'utf8'));
 
+const index_of_term = {};
+
+for(let i = 0; i < data.length; i++){
+    index_of_term[data[i]['id']] = i;
+}
+
+const combination_result_of = Array.from({ length: data.length }, () => Array(data.length).fill(-1));
+
+for(const rule of base_rules){
+    const result = index_of_term[rule['result']];
+    const a = index_of_term[rule['a']];
+    const b = index_of_term[rule['b']];
+    combination_result_of[a][b] = result;
+    combination_result_of[b][a] = result;
+}
+
 function pairKey(a, b){
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-function closure(starting_nodes, rules){
-    const closure_set = new Set(starting_nodes);
-    const node_stack = [...starting_nodes];
+function closure(starting_nodes){
+    const closure_set = new Set(starting_nodes.map((term) => index_of_term[term]));
+    const node_stack = starting_nodes.map((term) => index_of_term[term]);
     while(node_stack.length){
         const node1 = node_stack.pop();
         for(const node2 of closure_set){
-            for(const rule of rules){
-                const result = rule['result'];
-                const a = rule['a'];
-                const b = rule['b'];
-                if(!closure_set.has(result) && (
-                    a === node1 && b === node2
-                    || a === node2 && b === node1
-                )){
-                    closure_set.add(result);
-                    node_stack.push(result);
-                }
+            const result = combination_result_of[node1][node2];
+            if(result != -1 && !closure_set.has(result)){
+                closure_set.add(result);
+                node_stack.push(result);
+                console.log(data[result]['id']);
             }
         }
     }
     return closure_set;
 }
 
-const reachable = closure(seeds, base_rules);
+const reachable = closure(seeds);
 const remaining = new Set();
 
 for (let i = 0; i < labeled_terms['labels'].length; i++){
-    const label = labeled_terms['labels'][i];
     const list = labeled_terms['term_lists'][i];
-    console.log(`Label ${label} has ${list.length} terms.`);
+    // const label = labeled_terms['labels'][i];
+    // console.log(`Label ${label} has ${list.length} terms.`);
     for (const term of list){
-        if (!reachable.has(term)){
-            remaining.add(term);
+        if (!reachable.has(index_of_term[term])){
+            remaining.add(index_of_term[term]);
         }
     }
 }
 
 console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
 
-// for (const id of reachable)
-//     remaining.delete(id);
-
 // while (remaining.size > 0) {
 //     const candidates = [];
 
-//     for (const targetId of remaining) {
-//         const target = nodesById.get(targetId);
+//     for (const target_id of remaining) {
+//         const target = nodesById.get(target_id);
 
 //         const proposal =
 //             findBestIngredientCandidates(target, reachable);
