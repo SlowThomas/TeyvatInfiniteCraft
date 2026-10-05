@@ -30,7 +30,7 @@ for (const item of data){
   }
 }
 
-for (const tag in label_depth){
+for (const tag in label_quantity){
   console.log(`Label \"${tag}\" contains ${label_quantity[tag]} terms.`);
 }
 
@@ -76,11 +76,35 @@ for (const label in terms_of_label){
   terms_of_label[label].sort();
 }
 
+const labeled_terms = {
+  "labels": [
+    "element",
+    "gemstone",
+    "object",
+    "specialty",
+    "food",
+    "enemy",
+    "living-being",
+    "drop",
+    "item",
+    "talent-material",
+    "weapon-material",
+    "enemy-boss",
+    "drop-boss",
+    "weapon",
+    "facility",
+  ],
+  "term_lists": []
+}
+
+for (const label of labeled_terms['labels']){
+  labeled_terms['term_lists'].push([...terms_of_label[label]]);
+}
 
 const output_path = './assets/labeled_terms.json'
 await fs.writeFile(
   output_path,
-  JSON.stringify(terms_of_label, null, 2),
+  JSON.stringify(labeled_terms, null, 2),
   'utf8'
 );
 
