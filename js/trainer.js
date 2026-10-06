@@ -74,35 +74,35 @@ for (let i = 0; i < labeled_terms['labels'].length; i++){
 
 console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
 
-// while (remaining.size > 0) {
-//     const candidates = [];
+while (remaining.size > 0) {
+    const candidates = [];
 
-//     for (const target_id of remaining) {
-//         const target = nodesById.get(target_id);
+    for (const target_id of remaining) {
+        const target = nodesById.get(target_id);
 
-//         const proposal =
-//             findBestIngredientCandidates(target, reachable);
+        const proposal =
+            findBestIngredientCandidates(target, reachable);
 
-//         candidates.push({
-//             target,
-//             proposal,
-//             score: proposal.score
-//         });
-//     }
+        candidates.push({
+            target,
+            proposal,
+            score: proposal.score
+        });
+    }
 
-//     // easiest-to-express concepts first
-//     candidates.sort((a, b) => b.score - a.score);
+    // easiest-to-express concepts first
+    candidates.sort((a, b) => b.score - a.score);
 
-//     const batch = candidates.slice(0, BATCH_SIZE);
+    const batch = candidates.slice(0, BATCH_SIZE);
 
-//     const generated = await generateRecipes(batch);
+    const generated = await generateRecipes(batch);
 
-//     for (const rule of generated) {
-//         if (!valid(rule))
-//             continue;
+    for (const rule of generated) {
+        if (!valid(rule))
+            continue;
 
-//         addRule(rule);
-//         reachable.add(rule.output);
-//         remaining.delete(rule.output);
-//     }
-// }
+        addRule(rule);
+        reachable.add(rule.output);
+        remaining.delete(rule.output);
+    }
+}
