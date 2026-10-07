@@ -74,10 +74,52 @@ for (let i = 0; i < labeled_terms['labels'].length; i++){
 
 console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
 
+function addRule(a, b, result){
+    combination_result_of[index_of_term[a]][index_of_term[b]] = index_of_term[result];
+    combination_result_of[index_of_term[b]][index_of_term[a]] = index_of_term[result];
+}
+
 // ------------------------------- Fixated semantics -------------------------------
 
 // 原魔
 // tag "enemy": "id": "[enemy name]" -> "[]-[element name]-[enemy name]"
+addRule('pyro', 'slime', 'pyro-slime');
+addRule('hydro', 'slime', 'hydro-slime');
+addRule('anemo', 'slime', 'anemo-slime');
+addRule('geo', 'slime', 'geo-slime');
+addRule('cryo', 'slime', 'cryo-slime');
+addRule('electro', 'slime', 'electro-slime');
+addRule('dendro', 'slime', 'dendro-slime');
+
+addRule('pyro', 'specter', 'pyro-specter');
+addRule('hydro', 'specter', 'hydro-specter');
+addRule('anemo', 'specter', 'anemo-specter');
+addRule('geo', 'specter', 'geo-specter');
+addRule('cryo', 'specter', 'cryo-specter');
+addRule('electro', 'specter', 'electro-specter');
+addRule('dendro', 'specter', 'dendro-specter');
+
+addRule('physical', 'hilichurl', 'hilichurl-fighter');
+addRule('pyro', 'hilichurl', 'hilichurl-berserker');
+addRule('dendro', 'hilichurl', 'wooden-shield-hilichurl-guard');
+addRule('geo', 'hilichurl', 'rock-shield-hilichurl-guard');
+addRule('cryo', 'hilichurl', 'ice-shield-hilichurl-guard');
+
+addRule('pyro', 'hilichurl-shooter', 'pyro-hilichurl-shooter');
+addRule('cryo', 'hilichurl-shooter', 'cryo-hilichurl-shooter');
+addRule('electro', 'hilichurl-shooter', 'electro-hilichurl-shooter');
+addRule('pyro', 'hilichurl-shooter', 'pyro-hilichurl-shooter');
+
+addRule('pyro-slime', 'hilichurl', 'hilichurl-grenadier');
+addRule('cryo-slime', 'hilichurl', 'cryo-hilichurl-grenadier');
+addRule('electro-slime', 'hilichurl', 'electro-hilichurl-grenadier');
+
+addRule('hydro', 'samachurl', 'hydro-samachurl');
+addRule('anemo', 'samachurl', 'anemo-samachurl');
+addRule('electro', 'samachurl', 'electro-samachurl');
+addRule('dendro', 'samachurl', 'dendro-samachurl');
+addRule('cryo', 'samachurl', 'cryo-samachurl');
+addRule('geo', 'samachurl', 'geo-samachurl');
 
 // 天赋书
 // tag talent-material: "id": "teachings-of-[talent name]" -> "guide-to-[talent name]" -> "philosophies-of-[talent name]"
