@@ -18,8 +18,7 @@ const label_depth = {
   "weapon": 14,
   "facility": 15,
 };
-const seeds = ['pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical'];
-const base_rules = JSON.parse(await fs.readFile('assets/base_rules.json', 'utf8'));
+const seeds = ['pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical', 'slime', 'hilichurl'];
 
 const index_of_term = {};
 
@@ -29,57 +28,33 @@ for(let i = 0; i < data.length; i++){
 
 const combination_result_of = Array.from({ length: data.length }, () => Array(data.length).fill(-1));
 
-for(const rule of base_rules){
-    const result = index_of_term[rule['result']];
-    const a = index_of_term[rule['a']];
-    const b = index_of_term[rule['b']];
-    combination_result_of[a][b] = result;
-    combination_result_of[b][a] = result;
-}
-
-function pairKey(a, b){
-  return a < b ? `${a}|${b}` : `${b}|${a}`;
-}
-
-function closure(starting_nodes){
-    const closure_set = new Set(starting_nodes.map((term) => index_of_term[term]));
-    const node_stack = starting_nodes.map((term) => index_of_term[term]);
-    while(node_stack.length){
-        const node1 = node_stack.pop();
-        for(const node2 of closure_set){
-            const result = combination_result_of[node1][node2];
-            if(result != -1 && !closure_set.has(result)){
-                closure_set.add(result);
-                node_stack.push(result);
-                console.log(data[result]['id']);
-            }
-        }
-    }
-    return closure_set;
-}
-
-const reachable = closure(seeds);
-const remaining = new Set();
-
-for (let i = 0; i < labeled_terms['labels'].length; i++){
-    const list = labeled_terms['term_lists'][i];
-    // const label = labeled_terms['labels'][i];
-    // console.log(`Label ${label} has ${list.length} terms.`);
-    for (const term of list){
-        if (!reachable.has(index_of_term[term])){
-            remaining.add(index_of_term[term]);
-        }
-    }
-}
-
-console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
-
 function addRule(a, b, result){
     combination_result_of[index_of_term[a]][index_of_term[b]] = index_of_term[result];
     combination_result_of[index_of_term[b]][index_of_term[a]] = index_of_term[result];
 }
 
 // ------------------------------- Fixated semantics -------------------------------
+
+// 元素反应
+
+addRule("pyro", "electro", "overloaded");
+addRule("pyro", "dendro", "burning");
+addRule("hydro", "electro", "electro-charged");
+addRule("hydro", "cryo", "frozen");
+addRule("cryo", "pyro", "melt");
+addRule("cryo", "electro", "superconduct");
+addRule("pyro", "hydro", "vaporize");
+addRule("dendro", "hydro", "bloom");
+addRule("bloom", "electro", "sprawling-shot");
+addRule("dendro", "electro", "catalyze");
+addRule("pyro", "anemo", "swirl");
+addRule("electro", "anemo", "swirl");
+addRule("hydro", "anemo", "swirl");
+addRule("cryo", "anemo", "swirl");
+addRule("pyro", "geo", "crystalize");
+addRule("electro", "geo", "crystalize");
+addRule("hydro", "geo", "crystalize");
+addRule("cryo", "geo", "crystalize");
 
 // 原魔
 // tag "enemy": "id": "[enemy name]" -> "[]-[element name]-[enemy name]"
@@ -90,6 +65,14 @@ addRule('geo', 'slime', 'geo-slime');
 addRule('cryo', 'slime', 'cryo-slime');
 addRule('electro', 'slime', 'electro-slime');
 addRule('dendro', 'slime', 'dendro-slime');
+
+addRule('pyro-slime', 'pyro-slime', 'large-pyro-slime');
+addRule('hydro-slime', 'hydro-slime', 'large-hydro-slime');
+addRule('anemo-slime', 'anemo-slime', 'large-anemo-slime');
+addRule('geo-slime', 'geo-slime', 'large-geo-slime');
+addRule('cryo-slime', 'cryo-slime', 'large-cryo-slime');
+addRule('electro-slime', 'electro-slime', 'large-electro-slime');
+addRule('dendro-slime', 'dendro-slime', 'large-dendro-slime');
 
 addRule('pyro', 'specter', 'pyro-specter');
 addRule('hydro', 'specter', 'hydro-specter');
@@ -124,13 +107,101 @@ addRule('geo', 'samachurl', 'geo-samachurl');
 // 天赋书
 // tag talent-material: "id": "teachings-of-[talent name]" -> "guide-to-[talent name]" -> "philosophies-of-[talent name]"
 
+for(const item of data){
+    if(item['id'].startsWith('teachings-of-')){
+        const talent_name = item['id'].substring(13);
+        addRule(item['id'], item['id'], `guide-to-${talent_name}`);
+        addRule(`guide-to-${talent_name}`, `guide-to-${talent_name}`, `philosophies-of-${talent_name}`);
+    }
+}
+
 // 武器突破材料
 // tag weapon-material: "ja": "[漆黒の隕鉄]の[一片]"
 //                      "notes": "★[#]武器突破素材"
 
+const weapon_material_series = new Set();
+const weapon_material_series_sets = {};
+for(const item of data){
+    for(const tag of item['tags']){
+        if(tag === 'weapon-material'){
+            const series_name = item['ja'].substring(0, item['ja'].lastIndexOf('の'));
+            if(!weapon_material_series.has(series_name)){
+                weapon_material_series.add(series_name);
+                weapon_material_series_sets[series_name] = new Array(4).fill(undefined);
+            }
+            const rank = +item['notes'][1] - 2;
+            weapon_material_series_sets[series_name][rank] = item['id'];
+        }
+    }
+}
+// console.log(weapon_material_series_sets);
+for(const list of Object.values(weapon_material_series_sets)){
+    for(let i = 0; i < list.length - 1; i++){
+        if(list[i] === undefined || list[i + 1] === undefined) continue;
+        addRule(list[i], list[i], list[i + 1]);
+    }
+}
+
 // 掉落物
 // tag drop: "notes": "[魔物名]のドロップアイテム (★[#])"
 // tag drop-boss: "notes": "[首领名]のドロップアイテム"
+
+const enemy_source_series = new Set();
+const enemy_source_series_sets = {};
+for(const item of data){
+    if(!('notes' in item)) continue;
+    for(const tag of item['tags']){
+        if(tag === 'drop' && item['notes'].indexOf('のドロップアイテム (') != -1){
+            const enemy_source = item['notes'].substring(0, item['notes'].lastIndexOf('の'));
+            if(!enemy_source_series.has(enemy_source)){
+                enemy_source_series.add(enemy_source);
+                enemy_source_series_sets[enemy_source] = new Array(3).fill(undefined);
+            }
+            const rank = +item['notes'][item['notes'].length - 2] - 2;
+            enemy_source_series_sets[enemy_source][rank] = item['id'];
+        }
+    }
+}
+for(const list of Object.values(enemy_source_series_sets)){
+    for(let i = 0; i < list.length - 1; i++){
+        if(list[i] === undefined || list[i + 1] === undefined) continue;
+        addRule(list[i], list[i], list[i + 1]);
+    }
+}
+
+
+function closure(starting_nodes){
+    const closure_set = new Set(starting_nodes.map((term) => index_of_term[term]));
+    const node_stack = starting_nodes.map((term) => index_of_term[term]);
+    while(node_stack.length){
+        const node1 = node_stack.pop();
+        for(const node2 of closure_set){
+            const result = combination_result_of[node1][node2];
+            if(result != -1 && !closure_set.has(result)){
+                closure_set.add(result);
+                node_stack.push(result);
+                console.log(data[result]['id']);
+            }
+        }
+    }
+    return closure_set;
+}
+
+const reachable = closure(seeds);
+const remaining = new Set();
+
+for (let i = 0; i < labeled_terms['labels'].length; i++){
+    const list = labeled_terms['term_lists'][i];
+    // const label = labeled_terms['labels'][i];
+    // console.log(`Label ${label} has ${list.length} terms.`);
+    for (const term of list){
+        if (!reachable.has(index_of_term[term])){
+            remaining.add(index_of_term[term]);
+        }
+    }
+}
+
+console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
 
 // "labels": [
 //     "element",
