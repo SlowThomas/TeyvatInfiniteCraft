@@ -1,0 +1,15 @@
+Label "element" contains 55 terms.
+Label "gemstone" contains 29 terms.
+Label "object" contains 194 terms.
+Label "specialty" contains 66 terms.
+Label "food" contains 438 terms.
+Label "enemy" contains 387 terms.
+Label "living-being" contains 133 terms.
+Label "drop" contains 150 terms.
+Label "item" contains 400 terms.
+Label "talent-material" contains 73 terms.
+Label "weapon-material" contains 100 terms.
+Label "enemy-boss" contains 96 terms.
+Label "drop-boss" contains 82 terms.
+Label "weapon" contains 247 terms.
+Label "facility" contains 125 terms.

@@ -74,35 +74,96 @@ for (let i = 0; i < labeled_terms['labels'].length; i++){
 
 console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
 
-while (remaining.size > 0) {
-    const candidates = [];
+// ------------------------------- Fixated semantics -------------------------------
 
-    for (const target_id of remaining) {
-        const target = nodesById.get(target_id);
+// 原魔
+// tag "enemy": "id": "[enemy name]" -> "[]-[element name]-[enemy name]"
 
-        const proposal =
-            findBestIngredientCandidates(target, reachable);
+// 天赋书
+// tag talent-material: "id": "teachings-of-[talent name]" -> "guide-to-[talent name]" -> "philosophies-of-[talent name]"
 
-        candidates.push({
-            target,
-            proposal,
-            score: proposal.score
-        });
-    }
+// 武器突破材料
+// tag weapon-material: "ja": "[漆黒の隕鉄]の[一片]"
+//                      "notes": "★[#]武器突破素材"
 
-    // easiest-to-express concepts first
-    candidates.sort((a, b) => b.score - a.score);
+// 掉落物
+// tag drop: "notes": "[魔物名]のドロップアイテム (★[#])"
+// tag drop-boss: "notes": "[首领名]のドロップアイテム"
 
-    const batch = candidates.slice(0, BATCH_SIZE);
+// "labels": [
+//     "element",
+//     "gemstone",
+//     "object",
+//     "specialty",
+//     "food",
+//     "enemy",
+//     "living-being",
+//     "drop",
+//     "item",
+//     "talent-material",
+//     "weapon-material",
+//     "enemy-boss",
+//     "drop-boss",
+//     "weapon",
+//     "facility"
+// ]
 
-    const generated = await generateRecipes(batch);
+// ------------------------------- LLM Automation -------------------------------
 
-    for (const rule of generated) {
-        if (!valid(rule))
-            continue;
+// Idea:
+// Generate batches of pairs. Each batch consists of the 210 combinations of 20 candidate ingredients
+//       
 
-        addRule(rule);
-        reachable.add(rule.output);
-        remaining.delete(rule.output);
-    }
+function getCleanBatch(){
+    return {
+        "targets": [],
+        "candidates": []
+    };
 }
+
+const MAX_BATCH_SIZE = 30; // 10-30 targets per request
+let batch = [];
+
+// element
+const list_of_elements = labeled_terms['term_lists'][0];
+for(let i = 0, batch_size = 0; i < list_of_elements.length; i++){
+    const target = list_of_elements[i];
+    if(reachable.has(target)) continue;
+    batch.push({
+        target
+    })
+   
+}
+
+// while (remaining.size > 0) {
+//     const candidates = [];
+
+//     for (const target_id of remaining) {
+//         const target = nodesById.get(target_id);
+
+//         const proposal =
+//             findBestIngredientCandidates(target, reachable);
+
+//         candidates.push({
+//             target,
+//             proposal,
+//             score: proposal.score
+//         });
+//     }
+
+//     // easiest-to-express concepts first
+//     candidates.sort((a, b) => b.score - a.score);
+
+//     const batch = candidates.slice(0, BATCH_SIZE);
+
+//     const generated = await generateRecipes(batch);
+
+//     for (const rule of generated) {
+//         if (!valid(rule))
+//             continue;
+
+//         addRule(rule);
+//         reachable.add(rule.output);
+//         remaining.delete(rule.output);
+//     }
+// }
