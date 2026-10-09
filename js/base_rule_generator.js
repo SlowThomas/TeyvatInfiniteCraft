@@ -192,8 +192,6 @@ const remaining = new Set();
 
 for (let i = 0; i < labeled_terms['labels'].length; i++){
     const list = labeled_terms['term_lists'][i];
-    // const label = labeled_terms['labels'][i];
-    // console.log(`Label ${label} has ${list.length} terms.`);
     for (const term of list){
         if (!reachable.has(index_of_term[term])){
             remaining.add(index_of_term[term]);
@@ -201,7 +199,35 @@ for (let i = 0; i < labeled_terms['labels'].length; i++){
     }
 }
 
-console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} remaining terms out of the ${data.length} terms.`);
+// Export Fixed semantics
+
+console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} unreachable terms out of the ${data.length} terms.`);
+console.log();
+
+console.log("Overwriting files:");
+
+console.log("  combination_mapping.json");
+await fs.writeFile(
+  './assets/combination_mapping.json',
+  JSON.stringify(combination_result_of, null, 2),
+  'utf8'
+);
+
+console.log("  term_index_mapping.json");
+await fs.writeFile(
+  './assets/term_index_mapping.json',
+  JSON.stringify(index_of_term, null, 2),
+  'utf8'
+);
+
+console.log("  label_depth_mapping.json");
+await fs.writeFile(
+  './assets/label_depth_mapping.json',
+  JSON.stringify(label_depth, null, 2),
+  'utf8'
+);
+
+console.log("Files generated.")
 
 // "labels": [
 //     "element",
@@ -227,26 +253,26 @@ console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} 
 // Generate batches of pairs. Each batch consists of the 210 combinations of 20 candidate ingredients
 //       
 
-function getCleanBatch(){
-    return {
-        "targets": [],
-        "candidates": []
-    };
-}
+// function getCleanBatch(){
+//     return {
+//         "targets": [],
+//         "candidates": []
+//     };
+// }
 
-const MAX_BATCH_SIZE = 30; // 10-30 targets per request
-let batch = [];
+// const MAX_BATCH_SIZE = 30; // 10-30 targets per request
+// let batch = [];
 
-// element
-const list_of_elements = labeled_terms['term_lists'][0];
-for(let i = 0, batch_size = 0; i < list_of_elements.length; i++){
-    const target = list_of_elements[i];
-    if(reachable.has(target)) continue;
-    batch.push({
-        target
-    })
+// // element
+// const list_of_elements = labeled_terms['term_lists'][0];
+// for(let i = 0, batch_size = 0; i < list_of_elements.length; i++){
+//     const target = list_of_elements[i];
+//     if(reachable.has(target)) continue;
+//     batch.push({
+//         target
+//     })
    
-}
+// }
 
 // while (remaining.size > 0) {
 //     const candidates = [];
