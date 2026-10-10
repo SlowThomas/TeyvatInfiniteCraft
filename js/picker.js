@@ -107,3 +107,17 @@ await fs.writeFile(
 );
 
 console.log(`Items written to ${output_path}`);
+
+const index_of_term = {};
+
+for(let i = 0; i < data.length; i++){
+    index_of_term[data[i]['id']] = i;
+}
+
+await fs.writeFile(
+  './assets/term_index_map.json',
+  JSON.stringify(index_of_term, null, 2),
+  'utf8'
+);
+
+console.log('Written term to index mappings to assets/term_index_map.json');

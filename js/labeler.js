@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises'
+import fs from 'node:fs/promises';
 const data = JSON.parse(await fs.readFile('assets/filtered_words.json', 'utf8'));
 
 const label_quantity = {
@@ -101,7 +101,7 @@ for (const label of labeled_terms['labels']){
   labeled_terms['term_lists'].push([...terms_of_label[label]]);
 }
 
-const output_path = './assets/labeled_terms.json'
+const output_path = 'assets/labeled_terms.json'
 await fs.writeFile(
   output_path,
   JSON.stringify(labeled_terms, null, 2),

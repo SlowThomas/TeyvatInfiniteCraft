@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
-const data = JSON.parse(await fs.readFile('assets/filtered_words.json', 'utf8'));
+const data = JSON.parse(await fs.readFile('assets/words.json', 'utf8'));
+const filtered_words = JSON.parse(await fs.readFile('assets/filtered_words.json', 'utf8'));
 const labeled_terms = JSON.parse(await fs.readFile('assets/labeled_terms.json', 'utf8'));
 const label_depth = {
   "element": 1,
@@ -20,13 +21,11 @@ const label_depth = {
 };
 const seeds = ['pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical', 'slime', 'hilichurl'];
 
-const index_of_term = {};
+const index_of_term = JSON.parse(await fs.readFile('assets/term_index_map.json', 'utf8'));
 
-for(let i = 0; i < data.length; i++){
-    index_of_term[data[i]['id']] = i;
-}
+const number_of_terms = Object.keys(index_of_term).length;
 
-const combination_result_of = Array.from({ length: data.length }, () => Array(data.length).fill(-1));
+const combination_result_of = Array.from({ length: number_of_terms }, () => Array(number_of_terms).fill(-1));
 
 function addRule(a, b, result){
     combination_result_of[index_of_term[a]][index_of_term[b]] = index_of_term[result];
@@ -107,7 +106,7 @@ addRule('geo', 'samachurl', 'geo-samachurl');
 // 天赋书
 // tag talent-material: "id": "teachings-of-[talent name]" -> "guide-to-[talent name]" -> "philosophies-of-[talent name]"
 
-for(const item of data){
+for(const item of filtered_words){
     if(item['id'].startsWith('teachings-of-')){
         const talent_name = item['id'].substring(13);
         addRule(item['id'], item['id'], `guide-to-${talent_name}`);
@@ -121,7 +120,7 @@ for(const item of data){
 
 const weapon_material_series = new Set();
 const weapon_material_series_sets = {};
-for(const item of data){
+for(const item of filtered_words){
     for(const tag of item['tags']){
         if(tag === 'weapon-material'){
             const series_name = item['ja'].substring(0, item['ja'].lastIndexOf('の'));
@@ -148,7 +147,7 @@ for(const list of Object.values(weapon_material_series_sets)){
 
 const enemy_source_series = new Set();
 const enemy_source_series_sets = {};
-for(const item of data){
+for(const item of filtered_words){
     if(!('notes' in item)) continue;
     for(const tag of item['tags']){
         if(tag === 'drop' && item['notes'].indexOf('のドロップアイテム (') != -1){
@@ -201,28 +200,21 @@ for (let i = 0; i < labeled_terms['labels'].length; i++){
 
 // Export Fixed semantics
 
-console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} unreachable terms out of the ${data.length} terms.`);
+console.log(`Discovered ${reachable.size} reachable terms and ${remaining.size} unreachable terms out of the ${filtered_words.length} terms.`);
 console.log();
 
 console.log("Overwriting files:");
 
-console.log("  combination_mapping.json");
+console.log("  combination_map.json");
 await fs.writeFile(
-  './assets/combination_mapping.json',
+  './assets/combination_map.json',
   JSON.stringify(combination_result_of, null, 2),
   'utf8'
 );
 
-console.log("  term_index_mapping.json");
+console.log("  label_depth_map.json");
 await fs.writeFile(
-  './assets/term_index_mapping.json',
-  JSON.stringify(index_of_term, null, 2),
-  'utf8'
-);
-
-console.log("  label_depth_mapping.json");
-await fs.writeFile(
-  './assets/label_depth_mapping.json',
+  './assets/label_depth_map.json',
   JSON.stringify(label_depth, null, 2),
   'utf8'
 );
