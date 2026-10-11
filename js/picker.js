@@ -84,12 +84,15 @@ const filter_tags = [
 
 let filter_items = [];
 
+const MAX_NAME_LENGTH = 25;
 for(const item of data){
   if(!('tags' in item))
     continue;
   search_loop: for(const tag of item['tags']){
     for(const test_tag of filter_tags){
       if(tag === test_tag){
+        if(item['en'].length > MAX_NAME_LENGTH || item['ja'].length > MAX_NAME_LENGTH || item['zhCN'].length > MAX_NAME_LENGTH || item['zhTW'].length > MAX_NAME_LENGTH)
+          break search_loop;
         filter_items.push(item);
         break search_loop;
       } 
