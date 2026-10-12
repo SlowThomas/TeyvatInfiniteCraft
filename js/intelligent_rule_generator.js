@@ -55,7 +55,7 @@ function normalizeCombinationMap() {
 }
 
 function pairKey(a, b){
-  return a < b ? `${a}|${b}` : `${b}|${a}`;
+  return JSON.stringify(a < b ? [a,b] : [b,a]);
 }
 
 function closure(starting_nodes){
@@ -76,6 +76,7 @@ function closure(starting_nodes){
 }
 
 normalizeCombinationMap();
+await atomicWriteJSON('assets/combination_map.json', combination_result_of);
 let reachable = closure(seeds);
 const initially_unreachable = new Set();
 const used_pairs = new Set();
@@ -249,7 +250,7 @@ const label_description = {
   "facility": "Prefer location + function, institution + purpose, or region + structure."
 }
 
-const recipeSchema = {
+const recipe_schema = {
   type: 'object',
   properties: {
     recipes: {
@@ -334,7 +335,7 @@ ${JSON.stringify(training_batch_input_counts, null, 2)}
 
 Rules:
 
-1. Every input must come exactly from field "pairs" of each objects of TRAINING BATCH.
+1. Every input must come exactly from the "pairs" field of its corresponding object in TRAINING BATCH.
 2. The output must be exactly the corresponding target term.
 3. Inputs are unordered. Treat [A, B] and [B, A] as the same pair.
 4. A self-pair [A, A] is allowed, but use it only when it is semantically natural.
@@ -359,7 +360,15 @@ Return JSON only.
 ${feedback}
 `;
 
-    try{
+      const batch_recipe_schema = structuredClone(recipe_schema);
+
+      batch_recipe_schema.properties.recipes.minItems =
+        training_batch.length;
+
+      batch_recipe_schema.properties.recipes.maxItems =
+        training_batch.length;
+
+      try{
       const response = await openai.responses.create({
         model: 'gpt-6-luna',
         input: prompt,
@@ -369,7 +378,7 @@ ${feedback}
             type: 'json_schema',
             name: 'crafting_recipes',
             strict: true,
-            schema: recipeSchema
+            schema: batch_recipe_schema
           }
         }
       });
@@ -402,7 +411,7 @@ Regenerate the entire batch and correct these errors.
 
       accepted = {
         recipes,
-        responseText: response.output_text
+        // responseText: response.output_text
       };
 
       break;
@@ -440,7 +449,6 @@ Regenerate the entire batch and correct these errors.
   const updates = [];
 
   for(const recipe of accepted.recipes){
-    used_pairs.add(pairKey(recipe.a, recipe.b));
     const index_a = index_of_term[recipe.a];
     const index_b = index_of_term[recipe.b];
     const index_result = index_of_term[recipe.target];
@@ -536,8 +544,24 @@ function candidatesForTarget(term_index, count) {
   return result;
 }
 
-const REQUEST_BATCH_SIZE = 20;
+for (const list of labeled_terms.term_lists) {
+  for (const term of list) {
+    const index = index_of_term[term];
 
+    if (index === undefined) {
+      throw new Error(`Missing index for term: ${term}`);
+    }
+
+    if (!term_index_to_embedding.has(index)) {
+      throw new Error(`Missing embedding for term: ${term}`);
+    }
+  }
+}
+
+// const REQUEST_BATCH_SIZE = 20;
+const REQUEST_BATCH_SIZE = 2;
+
+test_run:
 for(let i = 0; i < labeled_terms['term_lists'].length; i++){
   const list = labeled_terms['term_lists'][i];
   const label = labeled_terms['labels'][i];
@@ -604,6 +628,9 @@ for(let i = 0; i < labeled_terms['term_lists'].length; i++){
       reachable = closure(seeds);
       training_batch = [];
       batch_input_counts = {};
+
+      // TODO: remove stub
+      break test_run;
     }
   }
   if(training_batch.length != 0){
@@ -611,5 +638,8 @@ for(let i = 0; i < labeled_terms['term_lists'].length; i++){
     reachable = closure(seeds);
     training_batch = [];
     batch_input_counts = {};
+
+    // TODO: remove stub
+    break test_run
   }
 }
