@@ -68,7 +68,7 @@ function closure(starting_nodes){
             if(result != -1 && !closure_set.has(result)){
                 closure_set.add(result);
                 node_stack.push(result);
-                console.log(data[result]['id']);
+                // console.log(data[result]['id']);
             }
         }
     }
@@ -509,8 +509,6 @@ Regenerate the entire batch and correct these errors.
   }
 }
 
-
-
 const BASE_CANDIDATE_COUNT = 16;
 
 function candidatesForTarget(term_index, count) {
@@ -558,10 +556,8 @@ for (const list of labeled_terms.term_lists) {
   }
 }
 
-// const REQUEST_BATCH_SIZE = 20;
-const REQUEST_BATCH_SIZE = 2;
+const REQUEST_BATCH_SIZE = 20;
 
-test_run:
 for(let i = 0; i < labeled_terms['term_lists'].length; i++){
   const list = labeled_terms['term_lists'][i];
   const label = labeled_terms['labels'][i];
@@ -629,8 +625,7 @@ for(let i = 0; i < labeled_terms['term_lists'].length; i++){
       training_batch = [];
       batch_input_counts = {};
 
-      // TODO: remove stub
-      break test_run;
+      console.log(`Batch finished, discovered ${reachable.size} reachable terms out of the ${filtered_words.length} terms.`);
     }
   }
   if(training_batch.length != 0){
@@ -639,7 +634,6 @@ for(let i = 0; i < labeled_terms['term_lists'].length; i++){
     training_batch = [];
     batch_input_counts = {};
 
-    // TODO: remove stub
-    break test_run
+    console.log(`Batch finished, discovered ${reachable.size} reachable terms out of the ${filtered_words.length} terms.`);
   }
 }
