@@ -205,9 +205,9 @@ console.log();
 
 console.log("Overwriting files:");
 
-console.log("  combination_map.json");
+console.log("  base_combination_map.json");
 await fs.writeFile(
-  './assets/combination_map.json',
+  './assets/base_combination_map.json',
   JSON.stringify(combination_result_of, null, 2),
   'utf8'
 );
