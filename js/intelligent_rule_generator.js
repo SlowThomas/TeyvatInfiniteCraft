@@ -298,7 +298,6 @@ const recipeSchema = {
   additionalProperties: false
 };
 
-// TODO: rewrite according to https://chatgpt.com/g/g-p-6ac2a038aba48191bfa4de415cc69493-teyvat-infinite-craft/c/6acc3274-eaec-83e8-82cb-e3e0bb9c0ac5
 async function trainMappingOnBatch(label, training_batch, training_batch_input_counts){
   const MAX_ATTEMPTS = 4;
 
