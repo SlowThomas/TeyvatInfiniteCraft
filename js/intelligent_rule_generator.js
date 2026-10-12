@@ -7,12 +7,9 @@ const openai = new OpenAI();
 const data = JSON.parse(await fs.readFile('assets/words.json', 'utf8'));
 const filtered_words = JSON.parse(await fs.readFile('assets/filtered_words.json', 'utf8'));
 const labeled_terms = JSON.parse(await fs.readFile('assets/labeled_terms.json', 'utf8'));
-
-const seeds = ['pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical', 'slime', 'hilichurl'];
-
 const index_of_term = JSON.parse(await fs.readFile('assets/term_index_map.json', 'utf8'));
-
 const combination_result_of = JSON.parse(await fs.readFile('assets/combination_map.json', 'utf8'));
+const seeds = ['pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical', 'slime', 'hilichurl'];
 
 async function atomicWriteJSON(path, value) {
   const temp = `${path}.tmp`;
@@ -31,6 +28,30 @@ async function atomicWriteJSON(path, value) {
   }
 
   await fs.rename(temp, path);
+}
+
+function normalizeCombinationMap() {
+  for (let i = 0; i < combination_result_of.length; i++) {
+    for (let j = i; j < combination_result_of.length; j++) {
+      const ab = combination_result_of[i][j];
+      const ba = combination_result_of[j][i];
+
+      if (
+        ab !== -1 &&
+        ba !== -1 &&
+        ab !== ba
+      ) {
+        throw new Error(
+          `Inconsistent mapping for ${data[i].id} + ${data[j].id}`
+        );
+      }
+
+      const result = ab !== -1 ? ab : ba;
+
+      combination_result_of[i][j] = result;
+      combination_result_of[j][i] = result;
+    }
+  }
 }
 
 function pairKey(a, b){
@@ -54,6 +75,7 @@ function closure(starting_nodes){
     return closure_set;
 }
 
+normalizeCombinationMap();
 let reachable = closure(seeds);
 const initially_unreachable = new Set();
 const used_pairs = new Set();
@@ -169,7 +191,7 @@ function validateBatch(result, batch, usedPairs) {
       );
     }
 
-    if (usedPairs.has(key)) { // TODO: maintain a usedPairs list
+    if (usedPairs.has(key)) {
       errors.push(
         `${target}: pair [${a}, ${b}] was already used`
       );
@@ -281,7 +303,9 @@ async function trainMappingOnBatch(label, training_batch, training_batch_input_c
   const MAX_ATTEMPTS = 4;
 
   let feedback = '';
-
+  let accepted = null;
+  let last_errors = [];
+  let last_error = null;
   
   for(let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++){
       const prompt = `
@@ -331,29 +355,15 @@ Rules:
 13. Different targets must not receive the same unordered input pair.
 14. The recipe should make sense specifically for the supplied label.
 
-Return JSON only, with this exact structure:
+Return JSON only.
 
-{
-  "recipes": [
-    {
-      "target": "TARGET_ID",
-      "a": "INPUT_ID",
-      "b": "INPUT_ID",
-      "relation": "composition | transformation | subtype | genshin-lore | association | wordplay",
-      "confidence": 0.0
-    }
-  ]
-}
-
-The confidence value must be between 0 and 1.
-
-Before selecting a pair, internally compare several plausible alternatives. Return only the final JSON, not your reasoning.
+${feedback}
 `;
 
     try{
       const response = await openai.responses.create({
         model: 'gpt-6-luna',
-        input: prompt + feedback,
+        input: prompt,
 
         text: {
           format: {
@@ -375,8 +385,9 @@ Before selecting a pair, internally compare several plausible alternatives. Retu
       const errors = validateBatch(recipes, training_batch, used_pairs);
       if (errors.length != 0){
 
-        feedback = `
+        last_errors = errors;
 
+        feedback = `
 The previous answer failed validation:
 
 ${errors.join('\n')}
@@ -389,89 +400,192 @@ Regenerate the entire batch and correct these errors.
 
         continue;
       }
+
+      accepted = {
+        recipes,
+        responseText: response.output_text
+      };
+
+      break;
+
     } catch (error) {
+      last_error = error;
     
       console.error(
         `Request failed, attempt ${attempt}/${MAX_ATTEMPTS}:`,
         error
       );
-      continue;
     }
-    for(const recipe of recipes){
-      used_pairs.add(pairKey(recipe.a, recipe.b));
-      const index_a = index_of_term[recipe.a];
-      const index_b = index_of_term[recipe.b];
-      const index_result = index_of_term[recipe.target];
+  }
 
-      combination_result_of[index_a][index_b] = index_result;
-      combination_result_of[index_b][index_a] = index_result;
-      input_counts[recipe.a]++;
-      if(recipe.a !== recipe.b)
-        input_counts[recipe.b]++;
-
-    }
+  if(accepted === null) {
     await fs.appendFile(
-      'assets/training_responses.jsonl',
-      response.output_text + '\n',
+      'assets/error_batches.jsonl',
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        label,
+        batch: training_batch,
+        errors: last_errors,
+        exception: last_error?.message ?? null
+      }) + '\n',
       'utf8'
     );
-    await atomicWriteJSON(
-      'assets/combination_map.json',
-      combination_result_of
-    );
-    return;
-  }
-  await fs.appendFile(
-    'assets/error_batches.jsonl',
-    JSON.stringify({
-      timestamp: new Date().toISOString(),
-      label,
-      batch: training_batch,
-      errors
-    }) + '\n',
-    'utf8'
-  );
-  throw new Error(
+    throw new Error(
       `Batch failed after ${MAX_ATTEMPTS} attempts`
+    );
+  }
+
+  const next_map =
+    combination_result_of.map(row => row.slice());
+
+  const updates = [];
+
+  for(const recipe of accepted.recipes){
+    used_pairs.add(pairKey(recipe.a, recipe.b));
+    const index_a = index_of_term[recipe.a];
+    const index_b = index_of_term[recipe.b];
+    const index_result = index_of_term[recipe.target];
+
+    next_map[index_a][index_b] = index_result;
+    next_map[index_b][index_a] = index_result;
+
+    updates.push({
+      recipe,
+      index_a,
+      index_b,
+      index_result
+    });
+  }
+
+  await atomicWriteJSON(
+    'assets/combination_map.json',
+    next_map
   );
+  
+  for (const {
+    recipe,
+    index_a,
+    index_b,
+    index_result
+  } of updates) {
+    combination_result_of[index_a][index_b] = index_result;
+    combination_result_of[index_b][index_a] = index_result;
+
+    used_pairs.add(
+      pairKey(recipe.a, recipe.b)
+    );
+
+    input_counts[recipe.a] =
+      (input_counts[recipe.a] ?? 0) + 1;
+
+    if (recipe.a !== recipe.b) {
+      input_counts[recipe.b] =
+        (input_counts[recipe.b] ?? 0) + 1;
+    }
+  }
+
+  try{
+    await fs.appendFile(
+      'assets/training_responses.jsonl',
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        label,
+        recipes: accepted.recipes
+      }) + '\n',
+      'utf8'
+    );
+  } catch (error) {
+    console.warn(
+      'Recipe committed, but audit logging failed:',
+      error
+    );
+  }
+}
+
+
+
+const BASE_CANDIDATE_COUNT = 16;
+
+function candidatesForTarget(term_index, count) {
+  const target_embedding =
+    term_index_to_embedding.get(term_index);
+
+  const pq = new FastPriorityQueue(
+    (a, b) =>
+      dot_prod(
+        term_index_to_embedding.get(a),
+        target_embedding
+      ) <
+      dot_prod(
+        term_index_to_embedding.get(b),
+        target_embedding
+      )
+  );
+
+  for (const index of reachable) {
+    pq.add(index);
+
+    if (pq.size > count)
+      pq.poll();
+  }
+
+  const result = [];
+
+  while (!pq.isEmpty())
+    result.push(pq.poll());
+
+  return result;
 }
 
 const REQUEST_BATCH_SIZE = 20;
-let max_candidate_count = 16;
 
 for(let i = 0; i < labeled_terms['term_lists'].length; i++){
   const list = labeled_terms['term_lists'][i];
   const label = labeled_terms['labels'][i];
   let batch_input_counts = {};
   let training_batch = [];
+
   for(const term of list){
     const term_index = index_of_term[term];
     if(reachable.has(term_index))
       continue;
-    const candidates = [];
-    const pq = new FastPriorityQueue((a, b) => dot_prod(term_index_to_embedding.get(a), term_index_to_embedding.get(term_index)) < dot_prod(term_index_to_embedding.get(b), term_index_to_embedding.get(term_index)));
-    for(const reachable_term_index of reachable){
-      pq.add(reachable_term_index);
-      if(pq.size > max_candidate_count)
-        pq.poll();
-    }
-    while(!pq.isEmpty()){
-      candidates.push(pq.poll());
-    }
 
-    const input_pairs = [];
-    for(let i = candidates.length - 1; i >= 0; i--){
-      for(let j = i; j >= 0; j--){
-        if(!used_pairs.has(pairKey(data[candidates[i]]['id'], data[candidates[j]]['id'])))
-          input_pairs.push([data[candidates[i]]['id'], data[candidates[j]]['id']]);
+    let candidate_count =
+      Math.min(BASE_CANDIDATE_COUNT, reachable.size);
+    let candidates;
+    let input_pairs;
+
+    while(true){
+      candidates = candidatesForTarget(term_index, candidate_count);
+      input_pairs = [];
+
+      for(let i = candidates.length - 1; i >= 0; i--){
+        for(let j = i; j >= 0; j--){
+          const a = data[candidates[i]].id;
+          const b = data[candidates[j]].id;
+
+          if (!used_pairs.has(pairKey(a, b))) {
+            input_pairs.push([a, b]);
+          }
+        }
       }
-    }
-    if (input_pairs.length === 0) {
-      console.log(`Warning: No available input pairs for target ${term}`);
-      max_candidate_count *= 2;
-      console.log(`Updated max_candidate_count to ${max_candidate_count}`);
-      i--;
-      break;
+      if(input_pairs.length > 0)
+        break;
+
+      if (candidate_count === reachable.size) {
+        throw new Error(
+          `No unused pair exists for target ${term}`
+        );
+      }
+
+      candidate_count = Math.min(
+        candidate_count * 2,
+        reachable.size
+      );
+
+      console.log(
+        `${term}: expanding candidate count to ${candidate_count}`
+      );
     }
 
     const quest = {
