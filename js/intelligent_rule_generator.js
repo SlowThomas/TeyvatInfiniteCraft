@@ -300,7 +300,7 @@ const recipe_schema = {
 };
 
 async function trainMappingOnBatch(label, training_batch, training_batch_input_counts){
-  const MAX_ATTEMPTS = 4;
+  const MAX_ATTEMPTS = 10;
 
   let feedback = '';
   let accepted = null;
@@ -556,7 +556,7 @@ for (const list of labeled_terms.term_lists) {
   }
 }
 
-const REQUEST_BATCH_SIZE = 20;
+const REQUEST_BATCH_SIZE = 16;
 
 for(let i = 0; i < labeled_terms['term_lists'].length; i++){
   const list = labeled_terms['term_lists'][i];
