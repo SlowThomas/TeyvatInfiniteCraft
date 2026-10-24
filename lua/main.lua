@@ -1,4 +1,4 @@
---[[============================================================================
+﻿--[[============================================================================
   合成图块模板 · main.lua
   ----------------------------------------------------------------------------
   功能（对应需求 1–6）
@@ -44,72 +44,64 @@ local HALF_STEPS = { 0, 0.5 }            -- 落点候选的半步偏移（加密
 local PANEL_W = 300                      -- 常驻搜词面板宽度（生成区要避开它）
 local LIST_ALWAYS_ON = true              -- 搜词面板常驻：任何路径都不允许把它关掉
 
--- 图块定义：名字 + 图标（bodyId / iconId 用官方图元 100001–100006，color 为 RGBA 0-255）
--- 需求 2：每个图块存的就是这里的名字与图标；后期直接改这张表即可
--- local BLOCK_DEFS = {
---   water   = { name = "Water",   bodyId = 100001, iconId = 100002, color = { 128, 199, 255 } },
---   fire    = { name = "Fire",    bodyId = 100001, iconId = 100003, color = { 255, 154, 118 } },
---   wind    = { name = "Wind",    bodyId = 100001, iconId = 100004, color = { 182, 229, 200 } },
---   earth   = { name = "Earth",   bodyId = 100001, iconId = 100005, color = { 217, 185, 138 } },
---   steam   = { name = "Steam",   bodyId = 100001, iconId = 100006, color = { 223, 232, 242 } },
---   mud     = { name = "Mud",     bodyId = 100001, iconId = 100005, color = { 169, 128,  90 } },
---   crystal = { name = "crystalizationed crystaling dust", bodyId = 100001, iconId = 100006, color = { 185, 166, 255 } },   -- 压测用：32 字符
---   smoke   = { name = "Smoke",   bodyId = 100001, iconId = 100004, color = { 184, 190, 199 } },
---   ice     = { name = "Ice",     bodyId = 100001, iconId = 100002, color = { 200, 240, 255 } },
---   flame   = { name = "Flame",   bodyId = 100001, iconId = 100003, color = { 255, 122,  92 } },
---   fusion  = { name = "Fusion",  bodyId = 100001, iconId = 100001, color = { 207, 214, 224 } },
---   -- ==== 随机新增 20 个词条（gen1..gen20，开局即解锁）====
---   gen1    = { name = "Interdimensional Crystallization", bodyId = 100001, iconId = 100003, color = {  64, 189, 225 } },
---   gen2    = { name = "Thermodynamic Transmutation",     bodyId = 100001, iconId = 100003, color = { 107,  84, 216 } },
---   gen3    = { name = "Silent Veil",                     bodyId = 100001, iconId = 100004, color = { 159, 156, 126 } },
---   gen4    = { name = "Iron Spark",                      bodyId = 100001, iconId = 100005, color = {  86,  90, 190 } },
---   gen5    = { name = "Hollow Bloom",                    bodyId = 100001, iconId = 100006, color = { 191, 144, 160 } },
---   gen6    = { name = "Verdant Amber",                   bodyId = 100001, iconId = 100003, color = { 169, 119, 151 } },
---   gen7    = { name = "Crystal Wisp",                    bodyId = 100001, iconId = 100004, color = { 117, 146, 135 } },
---   gen8    = { name = "Frozen Wisp",                     bodyId = 100001, iconId = 100006, color = { 147, 156, 124 } },
---   gen9    = { name = "Bitter Veil",                     bodyId = 100001, iconId = 100002, color = { 197, 119, 173 } },
---   gen10   = { name = "Misty Cinder",                    bodyId = 100001, iconId = 100005, color = { 196, 117, 217 } },
---   gen11   = { name = "Solar Bloom",                     bodyId = 100001, iconId = 100006, color = {  86, 179, 204 } },
---   gen12   = { name = "Lucid Petal",                     bodyId = 100001, iconId = 100005, color = { 164, 178, 117 } },
---   gen13   = { name = "Lucid Halo",                      bodyId = 100001, iconId = 100004, color = {  87, 114, 116 } },
---   gen14   = { name = "Prism Amber",                     bodyId = 100001, iconId = 100003, color = {  79, 168, 139 } },
---   gen15   = { name = "Misty Fern",                      bodyId = 100001, iconId = 100004, color = { 158, 200, 168 } },
---   gen16   = { name = "Frozen Tide",                     bodyId = 100001, iconId = 100005, color = {  75, 113, 135 } },
---   gen17   = { name = "Crystal Petal",                   bodyId = 100001, iconId = 100005, color = { 168, 109, 193 } },
---   gen18   = { name = "Frozen Fern",                     bodyId = 100001, iconId = 100005, color = { 182, 124, 154 } },
---   gen19   = { name = "Feral Frost",                     bodyId = 100001, iconId = 100002, color = {  64, 151, 174 } },
---   gen20   = { name = "Iron Tide",                       bodyId = 100001, iconId = 100003, color = { 132, 189, 220 } },
--- }
+-- 词条 + 合成表：词条使用 0-based index；合成结果直接从 combinations.bin 查表
+local terms = require("terms")
+local file = assert(io.open("combinations.bin", "rb"))
+local data = file:read("*a")
+file:close()
 
--- ★ 合成规则：就是 1+1=2 的查表替换。A + B = C（无序对，查询时排序后拼 key）
-local RECIPES = {
-  ["fire|water"]  = "steam",    -- 水 + 火 = 蒸汽
-  ["earth|water"] = "mud",      -- 水 + 土 = 泥
-  ["earth|fire"]  = "crystal",  -- 火 + 土 = 结晶
-  ["fire|wind"]   = "smoke",    -- 风 + 火 = 烟
-  ["water|water"] = "ice",      -- 水 + 水 = 冰
-  ["fire|fire"]   = "flame",
-  -- ==== 随机新增 15 条配方（新旧混合）====
-  ["gen15|gen16"] = "gen11",
-  ["gen1|gen20"] = "gen8",
-  ["gen20|smoke"] = "gen5",
-  ["flame|gen4"] = "water",
-  ["gen1|gen17"] = "gen13",
-  ["ice|mud"] = "gen10",
-  ["gen1|gen9"] = "steam",
-  ["gen10|wind"] = "gen5",
-  ["flame|gen11"] = "fire",
-  ["gen17|gen4"] = "gen7",
-  ["fire|gen1"] = "steam",
-  ["crystal|water"] = "flame",
-  ["earth|ice"] = "water",
-  ["gen1|gen7"] = "crystal",
-  ["gen11|gen14"] = "gen17",    -- 火 + 火 = 炎
-}
-local FALLBACK_RESULT = "fusion"        -- 未命中配方时的结果；改成 nil 就是“不合成”（两块只是叠着）
+-- terms.lua 的键从 0 开始，因此不能用 #terms 取得真实词条数
+local N = 0
+for i in pairs(terms) do
+  if type(i) == "number" and i >= N then N = i + 1 end
+end
 
-local PRESET_DEFS = { "hydro", "pyro" }              -- 开局预置（顺序固定，便于复现）
-local UNLOCK_SEED = {'pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical', 'slime', 'hilichurl'}
+local index_of = {}
+for i, term in pairs(terms) do
+  index_of[term.id] = i
+end
+
+local function pair_index(a, b)
+  if a > b then a, b = b, a end
+  return a * N - (a * (a + 1)) // 2 + b
+end
+
+local function combine(a, b)
+  local index = pair_index(a, b)
+  -- Lua strings are 1-indexed.
+  local byte_offset = index * 2 + 1
+  return string.unpack("<I2", data, byte_offset)
+end
+
+-- terms.lua 目前只存词条资料，不存旧 BLOCK_DEFS 的图元/颜色；
+-- 保留原 UI 逻辑所需字段，统一使用原 fallback「fusion」的中性外观。
+local DEFAULT_BODY_ID = 100001
+local DEFAULT_ICON_ID = 100001
+local DEFAULT_COLOR = { 207, 214, 224 }
+
+local function defOf(termIndex)
+  local term = terms[termIndex]
+  if not term then return nil end
+  return {
+    name = term.en,
+    bodyId = DEFAULT_BODY_ID,
+    iconId = DEFAULT_ICON_ID,
+    color = DEFAULT_COLOR,
+  }
+end
+
+-- 配置仍用稳定的 term.id 表达，启动时转换为 combinations.bin 使用的 index。
+local PRESET_DEFS = {}
+for _, id in ipairs({ "hydro", "pyro" }) do
+  local index = index_of[id]
+  if index ~= nil then PRESET_DEFS[#PRESET_DEFS + 1] = index end
+end
+
+local UNLOCK_SEED = {}
+for _, id in ipairs({'pyro', 'hydro', 'dendro', 'electro', 'anemo', 'cryo', 'geo', 'physical', 'slime', 'hilichurl'}) do
+  local index = index_of[id]
+  if index ~= nil then UNLOCK_SEED[#UNLOCK_SEED + 1] = index end
+end
 
 -- 输入键名（官方 Enum.KeyEventType 全名；手柄确认键可直接用 key 动作注入测试）
 local KEY_CONFIRM = { "ControllerMenuConfirmKeyDown", "KeyboardInteractKeyDown" }
@@ -143,36 +135,6 @@ local notice = { text = "", expireAt = 0 }   -- 顶部提示：levelTime < notic
 local levelTime = 0                       -- 用 dt 累加的运行时间（提示计时用）
 
 -- ============================== 小工具 ==============================
-
-local terms = require("terms")
-local file = assert(io.open("combinations.bin", "rb"))
-local data = file:read("*a")
-file:close()
-
-local N = #terms
-
-local index_of = {}
-
-for i, term in pairs(terms) do
-    index_of[term.id] = i
-end
-
-local function pair_index(a, b)
-    if a > b then
-        a, b = b, a
-    end
-
-    return a * N - (a * (a + 1)) // 2 + b
-end
-
-local function combine(a, b)
-    local index = pair_index(a, b)
-
-    -- Lua strings are 1-indexed.
-    local byte_offset = index * 2 + 1
-
-    return string.unpack("<I2", data, byte_offset)
-end
 
 local function log(msg)
   print(msg)
@@ -225,11 +187,6 @@ local function pointInRect(x, y, r)
   return x >= r.l and x <= r.r and y >= r.b and y <= r.t
 end
 
--- 需求 2：图块自身信息（名字 + 图标）都在这里取
-local function defOf(key)
-  return terms[index_of[key]] or terms[index_of[FALLBACK_RESULT]] or terms[index_of["water"]]
-end
-
 -- 词条宽度估算（字节级，不依赖 utf8 库）：ASCII 1 个单位、CJK 2 个单位
 local function textUnits(s)
   local n, i, len = 0, 1, #s
@@ -243,9 +200,9 @@ local function textUnits(s)
 end
 
 -- 该词条对应的图块宽度：左右内边距 + 图标 + 间距 + 文字，并夹在 [MIN, MAX]
-function MergeGame.widthOf(defKey)
-  local def = defOf(defKey)
-  local w = PAD_TXT * 2 + ICON_W + GAP_ICON + textUnits(def.en) * TEXT_UNIT_W + TEXT_INNER_PAD * 2
+function MergeGame.widthOf(termIndex)
+  local def = defOf(termIndex)
+  local w = PAD_TXT * 2 + ICON_W + GAP_ICON + textUnits(def.name) * TEXT_UNIT_W + TEXT_INNER_PAD * 2
   return clamp(w, BLOCK_W_MIN, BLOCK_W_MAX)
 end
 
@@ -253,12 +210,12 @@ end
 local unlocked, unlockedSet = {}, {}     -- 已解锁词条：数组（随机取）+ 集合（去重）
 
 function MergeGame.unlock(key, reason)
-  if not terms[index_of[key]] or unlockedSet[key] then return false end
+  if not terms[key] or unlockedSet[key] then return false end
   unlockedSet[key] = true
   unlocked[#unlocked + 1] = key
   MergeGame.refreshListIfOpen()   -- 面板开着时立刻把新词条刷进列表
   log(string.format("[UNLOCK] key=%s name=%s reason=%s 已解锁=%d",
-    key, terms[index_of[key]].name, tostring(reason), #unlocked))
+    terms[key].id, terms[key].en, tostring(reason), #unlocked))
   return true
 end
 
@@ -304,8 +261,8 @@ function MergeGame.buildList()
   MergeGame.panelRect = { l = pcx - PANEL_W / 2, r = pcx + PANEL_W / 2, b = pcy - 250, t = pcy + 250 }
   -- 数据源：全部词条（按 key 排序 → 分页稳定）。要改成"只列已解锁"就把 listSource 换成 unlocked
   listAllKeys = {}
-  for k in pairs(terms) do listAllKeys[#listAllKeys + 1] = terms[k] end -- TODO: pairs(terms) returns index
-  table.sort(listAllKeys)
+  for k in pairs(terms) do listAllKeys[#listAllKeys + 1] = k end
+  table.sort(listAllKeys, function(a, b) return terms[a].id < terms[b].id end)
   listSource = unlocked      -- 只列"已解锁"词条：未解锁的不显示（分页切片基于此表）
   -- 页码文本 + 上一页 / 下一页
   pageLabel = listPanel:GetChild("页码文本")
@@ -371,8 +328,8 @@ function MergeGame.refreshList()
   for i, row in ipairs(listRows) do
     local key = listSource[base + i]
     if key then
-      local def = terms[index_of[key]]
-      row.ctrl.name = "词条项#" .. key          -- 行名带 key，便于用例断言
+      local def = defOf(key)
+      row.ctrl.name = "词条项#" .. terms[key].id          -- 行名带 key，便于用例断言
       if row.icon and row.icon.SetImage then
         row.icon:SetImage(Enum.ImageSource.StaticReference, def.iconId or 100002)
       end
@@ -424,7 +381,7 @@ end
 -- 点某一行：生成该行的词条并收起面板
 function MergeGame.onListRowClicked(i)
   local key = listRowKeys[i]
-  log(string.format("[LIST] 点击第 %d 行 key=%s", i, tostring(key)))
+  log(string.format("[LIST] 点击第 %d 行 key=%s", i, tostring(key ~= nil and terms[key].id or nil)))
   if not key then return end
   -- 面板常驻：生成后**不关闭**（关掉就再也打不开了，Spawn 按钮已撤掉）
   MergeGame.spawnBlock(key, nil)
@@ -437,7 +394,7 @@ function MergeGame.pickUnlockedKey()
   if n == 0 then return nil end
   local key = unlocked[math.random(n)]
   log(string.format("[SPAWN] pickUnlocked key=%s name=%s（%d 个已解锁可选中）",
-    key, terms[index_of[key]].name, n))
+    terms[key].id, terms[key].en, n))
   return key
 end
 
@@ -729,7 +686,7 @@ local function releaseEntry(entry)
   poolFree[#poolFree + 1] = entry.index
 end
 
--- 需求 5：召唤一个图块。defKey 为空 = 从 SPAWN_POOL 随机；placeAt = 指定落点（合成用）
+-- 需求 5：召唤一个图块。termIndex 为空 = 从已解锁词条随机；placeAt = 指定落点（合成用）
 -- 自检：统计场上"互相重叠"的图块对（应恒为 0；>0 就说明放置逻辑还有洞）
 function MergeGame.checkOverlap()
   local list, n = {}, 0
@@ -743,7 +700,7 @@ function MergeGame.checkOverlap()
   return n
 end
 
-function MergeGame.spawnBlock(defKey, placeAt)
+function MergeGame.spawnBlock(termIndex, placeAt)
   local n = count()
   if n >= MAX_BLOCKS then
     log(string.format("[LIMIT] spawnBlock rejected: blocks=%d max=%d", n, MAX_BLOCKS))
@@ -751,7 +708,7 @@ function MergeGame.spawnBlock(defKey, placeAt)
     return nil
   end
 
-  local key = defKey or MergeGame.pickUnlockedKey()   -- 未指定词条：从已解锁里搜索选取一个
+  local key = termIndex or MergeGame.pickUnlockedKey()   -- 未指定词条：从已解锁里搜索选取一个
   if not key then
     log("[SPAWN] 没有任何已解锁词条 —— 检查 UNLOCK_SEED")
     return nil
@@ -782,7 +739,7 @@ function MergeGame.spawnBlock(defKey, placeAt)
   local id = nextId
   nextId = nextId + 1
   local ctrl, body, icon, label = entry.ctrl, entry.body, entry.icon, entry.label
-  local rec = { id = id, defKey = key, ctrl = ctrl, cx = cx, cy = cy, w = blockW, entry = entry }
+  local rec = { id = id, termIndex = key, ctrl = ctrl, cx = cx, cy = cy, w = blockW, entry = entry }
   entry.rec = rec
   ctrl.name = "图块#" .. id
   ctrl:SetSizeDelta(blockW, BLOCK_H)
@@ -803,14 +760,14 @@ function MergeGame.spawnBlock(defKey, placeAt)
     label:SetAnchoredPosition(labelX, 0)
     -- 按估算文字宽度决定字号：短词条维持 18；长词条按比例缩小（下限 MIN_FONT_SIZE）以**不折行**
     local usable = labelW - TEXT_INNER_PAD * 2      -- 文本框实际可用宽度
-    local need = textUnits(def.en) * TEXT_UNIT_W
+    local need = textUnits(def.name) * TEXT_UNIT_W
     local fs = 18
     if need > usable then fs = math.max(MIN_FONT_SIZE, math.floor(18 * usable / need)) end
     -- 自检：按标定值，缩到下限后是否仍放不下（>0 说明文字会溢出方块，应调大 TEXT_UNIT_W / BLOCK_W_MAX）
     -- 只记录"缩到下限仍放不下"的情况（不做截断：名字保持完整）
     if need * fs / 18 > usable then
       log(string.format("[TEXT] 名字比底板宽 key=%s units=%d need=%d usable=%d fs=%d（仅提示，不截断）",
-        tostring(key), textUnits(def.name), math.floor(need + 0.5), math.floor(usable + 0.5), fs))
+        tostring(terms[key].id), textUnits(def.name), math.floor(need + 0.5), math.floor(usable + 0.5), fs))
     end
     label.fontSize = fs
   end
@@ -845,7 +802,7 @@ function MergeGame.spawnBlock(defKey, placeAt)
   place(rec)
 
   log(string.format("[SPAWN] spawnBlock key=%s name=%s id=%d w=%d x=%s y=%s",
-    key, def.name, id, blockW, round(rec.cx), round(rec.cy)))
+    terms[key].id, def.name, id, blockW, round(rec.cx), round(rec.cy)))
   -- 入场检查（真实测量，不再自我断言）：数出本块与场上其它块的重叠个数与总面积
   local ovN, ovA = 0, 0
   for _, other in pairs(blocks) do
@@ -927,11 +884,9 @@ end
 
 -- ============================== ★ 合成 ==============================
 
--- ★ 配方查询（就是 1+1=2）：无序对 → 结果 key；未命中返回 nil
+-- ★ 配方查询（就是 1+1=2）：无序对 index → combinations.bin 中的结果 index
 function MergeGame.resolveMergeResult(keyA, keyB)
-  local a, b = keyA, keyB
-  if a > b then a, b = b, a end
-  return RECIPES[a .. "|" .. b], a .. "|" .. b
+  return combine(keyA, keyB)
 end
 
 -- ★★ 合成触发入口：两块触碰时**唯一**调用的 function。
@@ -942,20 +897,17 @@ function MergeGame.onMergeTriggered(recA, recB)
   if not recA or not recB or recA == recB then return nil end
   if not blocks[recA.id] or not blocks[recB.id] then return nil end
 
-  local resultKey, pair = MergeGame.resolveMergeResult(recA.defKey, recB.defKey)
+  local resultKey = MergeGame.resolveMergeResult(recA.termIndex, recB.termIndex)
   local source = "recipe"
-  if not resultKey then
-    if FALLBACK_RESULT == nil then
-      log(string.format("[MERGE] no recipe pair=%s a=%s b=%s skip（FALLBACK_RESULT=nil，不合成）",
-        pair, recA.defKey, recB.defKey))
-      return nil
-    end
-    resultKey, source = FALLBACK_RESULT, "fallback"
+  if not terms[resultKey] then
+    log(string.format("[MERGE] invalid result index=%s a=%s b=%s",
+      tostring(resultKey), tostring(recA.termIndex), tostring(recB.termIndex)))
+    return nil
   end
 
   MergeGame.unlock(resultKey, "merge")   -- 合成出的新词条自动解锁（之后召唤也能抽到）
 
-  local keyA, keyB = recA.defKey, recB.defKey
+  local keyA, keyB = recA.termIndex, recB.termIndex
   local ax, ay, bx, by = recA.cx, recA.cy, recB.cx, recB.cy   -- 先存下中心（销毁后仍在，但存下来更清晰）
   local mx = clampX((ax + bx) / 2, MergeGame.widthOf(resultKey))
   local my = clampY((ay + by) / 2)
@@ -1013,7 +965,7 @@ function MergeGame.onMergeTriggered(recA, recB)
   mergeCount = mergeCount + 1
 
   log(string.format("[MERGE] onMergeTriggered a=%s b=%s result=%s source=%s newId=%s x=%s y=%s",
-    keyA, keyB, resultKey, source, tostring(newRec and newRec.id), round(mx), round(my)))
+    terms[keyA].id, terms[keyB].id, terms[resultKey].id, source, tostring(newRec and newRec.id), round(mx), round(my)))
   MergeGame.updateHud()
   MergeGame.notifyServer()
   return newRec
@@ -1042,7 +994,7 @@ function MergeGame.tryMergeOnContact(rec)
   end
   if best then
     log(string.format("[MERGE] 选中重叠最大的词条：%s（重叠面积 %d，相交候选 %d 个）",
-      tostring(best.defKey), math.floor(bestArea + 0.5), cands))
+      tostring(terms[best.termIndex].id), math.floor(bestArea + 0.5), cands))
     return MergeGame.onMergeTriggered(rec, best)
   end
   return nil
