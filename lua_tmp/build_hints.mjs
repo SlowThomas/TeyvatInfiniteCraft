@@ -1,16 +1,15 @@
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 // Build a compact derivation tree for Miliastra hints.
 // Usage:
-//   node build_hints.mjs assets/words.json assets/combinations.bin hints.lua
+//   node build_hints.mjs assets/filtered_words.json assets/combinations.bin hints.lua
 //
 // words.json must be the same index order as combinations.bin.
 // combinations.bin stores one uint16 LE result for every unordered pair (a,b), a <= b,
 // using the same triangular indexing formula as main_thomas.lua.
 
-const wordsPath = process.argv[2] ?? 'assets/words.json';
+const wordsPath = process.argv[2] ?? 'assets/filtered_words.json';
 const combinationsPath = process.argv[3] ?? 'assets/combinations.bin';
 const outPath = process.argv[4] ?? 'hints.lua';
 
@@ -35,7 +34,7 @@ if (data.length !== expectedBytes) {
 }
 
 const indexOf = new Map();
-for (let i = 0; i < N; i++) {
+for (let i = 0; i < words.length; i++) {
   const id = words[i]?.id;
   if (typeof id === 'string') indexOf.set(id, i);
 }
