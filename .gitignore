@@ -1,4 +1,5 @@
 node_modules/
-assets/
+# assets/
+assets/combination_map.json
 
 .env
