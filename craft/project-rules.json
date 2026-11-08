@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "id": "elemental-variant",
+      "text": "Explicit game convention: a named element plus a generic creature may produce that same creature's matching elemental variant, ONLY when the exact variant exists in the supplied vocabulary. Changing creature family, inventing a variant, or adding an unrelated element is not allowed. This is a crafting abstraction, not a claim about how creatures are created in canon."
+    },
+    {
+      "id": "elemental-reaction",
+      "text": "Explicit game convention: Pyro + Hydro -> vaporize; Hydro + Cryo -> frozen; Cryo + Pyro -> melt; Pyro + Electro -> overloaded; Cryo + Electro -> superconduct; Hydro + Electro -> electro-charged; Pyro + Dendro -> burning; Dendro + Hydro -> bloom; Dendro + Electro -> catalyze. Use only the supplied term IDs matching these names. Do not extrapolate this table to arbitrary products."
+    }
+  ],
+  "evidence": []
+}

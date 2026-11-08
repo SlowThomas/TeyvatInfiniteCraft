@@ -1,0 +1,9 @@
+{
+  "seeds": ["fire", "water", "earth"],
+  "active": ["fire", "water", "earth", "steam", "mud", "brick", "kiln"],
+  "rules": [
+    {"id":"demo-heating", "text":"Demo game convention: Fire + Water produces Steam; Fire + Mud produces Brick."},
+    {"id":"demo-building", "text":"Demo game convention: Water + Earth produces Mud; Brick + Brick produces Kiln."}
+  ],
+  "evidence": []
+}

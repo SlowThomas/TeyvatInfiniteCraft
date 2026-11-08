@@ -1,0 +1,9 @@
+[
+  {"id":"fire","en":"Fire","tags":["element"],"description":"Fictional demo element."},
+  {"id":"water","en":"Water","tags":["element"]},
+  {"id":"earth","en":"Earth","tags":["element"]},
+  {"id":"steam","en":"Steam","tags":["product"]},
+  {"id":"mud","en":"Mud","tags":["product"]},
+  {"id":"brick","en":"Brick","tags":["product"]},
+  {"id":"kiln","en":"Kiln","tags":["facility"]}
+]

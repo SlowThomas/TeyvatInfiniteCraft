@@ -1,0 +1,4 @@
+{"a":"fire","b":"water","result":"steam","rule":"demo-heating","evidence":["demo-heating"],"rationale":"Demo rule: heating water makes steam."}
+{"a":"water","b":"earth","result":"mud","rule":"demo-building","evidence":["demo-building"]}
+{"a":"fire","b":"mud","result":"brick","rule":"demo-heating","evidence":["demo-heating"]}
+{"a":"brick","b":"brick","result":"kiln","rule":"demo-building","evidence":["demo-building"]}

@@ -10,3 +10,7 @@ assets/**
 !assets/training_responses_filler.jsonl
 
 .env
+
+# Recipe workbench: local review state, response checkpoints, generated builds.
+workbench/
+build/

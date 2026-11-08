@@ -1,5 +1,8 @@
 # Teyvat Infinite Craft
 
+The new curated-recipe workflow is documented in [craft/README.md](craft/README.md).
+Start with `node craft/cli.mjs help` or run the offline demo with `node craft/demo.mjs`.
+
 # Idea
 
 Scrape all terms in Genshin Impact through preferrably official sources.
