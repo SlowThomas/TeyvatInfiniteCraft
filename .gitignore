@@ -1,5 +1,12 @@
 node_modules/
-# assets/
-assets/combination_map.json
+assets/**
+!assets/words.json
+!assets/term_index_map.json
+!assets/term_index_map.json
+!assets/embeddings.json
+!assets/error_batches.jsonl
+!assets/low_confidence_filler.jsonl
+!assets/training_responses.jsonl
+!assets/training_responses_filler.jsonl
 
 .env
